@@ -1,0 +1,23 @@
+# Tailnet-only, like vaultwarden. The Azure redirect URI baked into the image
+# (NEXT_PUBLIC_REDIRECT_URI in the DriverStation repo's secrets) must match this host.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: driver-station-ingress
+  namespace: driver-station
+spec:
+  ingressClassName: tailscale
+  tls:
+    - hosts:
+        - driver-station
+  rules:
+    - host: driver-station
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: driver-station
+                port:
+                  number: 80

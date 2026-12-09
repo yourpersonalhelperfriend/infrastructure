@@ -1,0 +1,61 @@
+# ZaraOS Driver Station (Next.js), the same image docker-compose.prod.yml runs:
+# built and pushed to GHCR by the CD workflow in KoalbyMQP/ZaraOS-DriverStation.
+#
+# Created by hand, never committed:
+#   kubectl -n driver-station create secret generic driver-station-env \
+#     --from-literal=AZURE_CLIENT_SECRET=... --from-literal=AZURE_TENANT_ID=...
+#   kubectl -n driver-station create secret docker-registry ghcr-pull \
+#     --docker-server=ghcr.io --docker-username=<user> --docker-password=<PAT with read:packages>
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: driver-station
+  namespace: driver-station
+  labels:
+    app.kubernetes.io/name: driver-station
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: driver-station
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: driver-station
+    spec:
+      imagePullSecrets:
+        - name: ghcr-pull
+      containers:
+        - name: frontend
+          image: ghcr.io/koalbymqp/zaraos-driverstation/driver-station:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: AZURE_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: driver-station-env
+                  key: AZURE_CLIENT_SECRET
+            - name: AZURE_TENANT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: driver-station-env
+                  key: AZURE_TENANT_ID
+          readinessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi

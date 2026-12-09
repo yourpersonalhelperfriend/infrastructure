@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: driver-station
+  namespace: default
+  annotations:
+    argocd.argoproj.io/sync-wave: "20"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/KoalbyMQP/infrastructure
+    targetRevision: HEAD
+    path: applications/manifests/driver-station
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: driver-station
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true

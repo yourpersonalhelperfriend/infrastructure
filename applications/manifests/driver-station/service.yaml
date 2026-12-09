@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: driver-station
+  namespace: driver-station
+  labels:
+    app.kubernetes.io/name: driver-station
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: driver-station
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
