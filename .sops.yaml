@@ -1,0 +1,11 @@
+# Who can decrypt each sops file (systems/secrets/README.md). Both files are made during setup
+# (systems/infra/README.md); none are committed yet.
+# TODO: your age or ssh public key, and gideon's (ssh-to-age < its ssh_host_ed25519_key.pub)
+keys:
+  - &admin 'ssh-ed25519 TODO-your-public-key'
+  - &gideon age1TODO-gideon
+creation_rules:
+  - path_regex: systems/secrets/infra\.sops\.yaml$
+    key_groups: [{ age: [*admin] }]
+  - path_regex: systems/secrets/hosts\.sops\.yaml$
+    key_groups: [{ age: [*admin, *gideon] }]

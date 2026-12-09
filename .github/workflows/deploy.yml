@@ -1,0 +1,52 @@
+# Deploys the systems when main changes: every host whose system the new commit changes gets it
+# with `nixos-rebuild test`, a check, then `nixos-rebuild switch` (systems/infra/deploy.sh). ssh
+# reaches the hosts through their Cloudflare Tunnels and Access. Run it by hand from
+# Actions → deploy → Run workflow, for one host or all.
+name: deploy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "systems/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch:
+    inputs:
+      host:
+        description: "Host to deploy, or all"
+        default: all
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-24.04
+    # the deploy secrets only exist in this environment, and only main can use it
+    environment: production
+    # one deploy at a time. a newer push waits instead of cancelling a deploy halfway
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # the deploy checks the commit is on main, which needs main's history
+          fetch-depth: 0
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+      - name: deploy
+        env:
+          # for private flake inputs, and to get past GitHub's rate limits
+          NIX_CONFIG: "access-tokens = github.com=${{ secrets.NIX_GITHUB_TOKEN }}"
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          TUNNEL_SERVICE_TOKEN_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          HOST: ${{ inputs.host || 'all' }}
+        run: |
+          if [ -z "$DEPLOY_SSH_KEY" ]; then
+            echo "::notice::the deploy secrets aren't set up yet (systems/infra/README.md), so nothing is deployed"
+            exit 0
+          fi
+          nix run ./systems#deploy -- "$HOST"

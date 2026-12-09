@@ -1,0 +1,34 @@
+- impl/
+    - $system/
+        - host.id
+        - host.name
+        - all other stuff
+        - imports:
+            - drivers individually
+            - fs individually
+            - programs
+            - users
+            - power profiles?
+            - nixos-hardware
+                - and redistributable firmware and microcode
+- lib/
+    - meta/
+        - ~~lib.nix~~
+        - ~~shared meta~~
+        - ~~nixos meta~~
+    - drivers
+        - ~~magic sysrq key in kernel drivers~~
+    - ~~filesystem~~
+    - programs
+    - users
+- flake.nix
+    - inputs:
+        - ~~nixpkgs-unstable~~
+        - ~~nur~~
+        - ~~system-scripts~~
+        - ~~nixos-hardware~~
+        - ~~nix-monitored~~
+    - outputs:
+        - systems
+    - keep in mind:
+        - ~~allowUnfree everywhere~~
